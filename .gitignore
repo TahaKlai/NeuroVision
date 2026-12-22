@@ -6,3 +6,21 @@ metrics.json
 .env
 .playwright/
 
+.venv*/
+env/
+venv/
+.env*
+*.pem
+*.key
+*credentials*
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+data/
+datasets/
+runs/
+checkpoints/
+uploads/
+node_modules/
+.github/modernize/

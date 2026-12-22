@@ -27,3 +27,24 @@ class DigitTests(unittest.TestCase):
         for pixels in ([], [[0]*8]*8, [[2]*8]*8, None):
             self.assertEqual(self.client.post('/predict', json={'pixels': pixels}).status_code, 400)
 
+
+
+class RuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+
+    def test_device(self):
+        from app import net
+        self.assertEqual(self.client.get('/system').json['device'], str(next(net.parameters()).device))
+
+    def test_limits(self):
+        for value in (True, '0', -1, float('nan'), float('inf')):
+            self.assertEqual(self.client.post('/predict', json={'pixels': [[value]*8]*8}).status_code, 400)
+        self.assertEqual(self.client.post('/predict', json={'pixels': 'x'*17000}).status_code, 413)
+        self.assertEqual(self.client.post('/predict', data='x').status_code, 415)
+
+    def test_report_accuracy(self):
+        data = self.client.get('/metrics').json
+        self.assertEqual(data['reports']['cnn']['accuracy'], data['correct']/data['test'])
+        self.assertEqual(data['reports']['logistic']['accuracy'], data['baseline'])
+        self.assertEqual(sum(row[i] for i, row in enumerate(data['matrix'])), data['correct'])

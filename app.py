@@ -1,19 +1,20 @@
-import json
-from pathlib import Path
 import torch
-from flask import Flask, request, abort
-from model import Network, split, explain
+from flask import Flask, abort, request
+
+from neurovision.data import drawing
+from neurovision.evaluation import evaluate
+from neurovision.inference import explain
+from neurovision.runtime import load_model, system_info
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16384
-net = Network()
-net.load_state_dict(torch.load("digits.pt", weights_only=True))
-net.eval()
-_, test, _, labels = split()
-metrics = json.loads(Path("metrics.json").read_text())
-with torch.no_grad():
-    predicted = net(test).argmax(1)
+net = load_model()
+metrics, test, labels, predicted = evaluate(net)
 
+
+@app.get("/system")
+def system() -> dict:
+    return system_info(net)
 
 @app.get("/")
 def home():
@@ -37,16 +38,15 @@ def sample(i):
 @app.post("/predict")
 def predict():
     try:
-        pixels = request.get_json()["pixels"]
-        x = torch.tensor(pixels, dtype=torch.float32)
-        if x.shape != (8, 8) or not ((x >= 0) & (x <= 1)).all() or x.max() == 0:
-            abort(400)
-    except (TypeError, ValueError, KeyError, RuntimeError, OverflowError):
+        x = drawing(request.get_json()["pixels"])
+    except (KeyError, TypeError, ValueError):
         abort(400)
-    scores, heat = explain(net, x[None, None])
+    try:
+        scores, heat = explain(net, x.to(next(net.parameters()).device))
+    except torch.cuda.OutOfMemoryError:
+        return {"error": "Insufficient GPU memory. Free memory and retry."}, 503
     return dict(scores=scores, heat=heat)
 
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5050)
-
