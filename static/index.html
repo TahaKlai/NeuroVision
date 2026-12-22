@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NeuroVision · Digit lab</title>
 <link rel="stylesheet" href="/static/style.css">
-<header><b><i>◈</i> NeuroVision</b><span>LOCAL INFERENCE</span></header>
-<main><small>EXPERIMENT 01 &nbsp; / &nbsp; IMAGE CLASSIFICATION</small>
+<header><b><i>◈</i> NeuroVision</b><span id="device">Checking runtime…</span></header>
+<main><small>EXPERIMENT 01 &nbsp; / &nbsp; DIGIT RECOGNITION</small>
 <h1>Handwritten digits</h1><p>Draw a digit from 0 to 9, or explore real examples from the test set.</p>
 <div class="grid">
 <section><h2>Input <button id="clear">Clear</button></h2>
 <canvas id="pad" width="320" height="320" aria-label="Draw a digit"></canvas>
 <p id="source"></p><div class="buttons"><button id="next">Next sample →</button><button id="errors">Show a mistake</button></div></section>
 <section><h2>Prediction</h2><div id="result" aria-live="polite"></div><div id="bars"></div><p>Model scores can be overconfident, especially on new handwriting.</p></section>
-<section><h2>What influenced it?</h2><canvas id="heat" width="320" height="320"></canvas><div class="scale">Low <em></em> High</div><p>Grad-CAM highlights regions supporting the predicted class. The map is approximate.</p></section>
+<section><h2>Grad-CAM</h2><canvas id="heat" width="320" height="320"></canvas><label>Overlay <input id="opacity" type="range" min="0" max="100" value="80"></label><div class="scale">Low <em></em> High</div><p>Grad-CAM highlights regions supporting the predicted class. The map is approximate.</p></section>
 </div>
 <section class="summary"><h2>Test results</h2><div id="stats"></div>
 <details><summary>Explore the confusion matrix</summary><p>Rows are true digits. Columns are predictions. Each cell counts test images.</p><div id="matrix"></div></details></section>
-<footer>UCI Optical Recognition of Handwritten Digits · scikit-learn digits · 8 × 8 grayscale · PyTorch CPU</footer></main>
+<section class="summary"><h2>System information</h2><p id="runtime" role="status">Loading…</p></section><footer>UCI Optical Recognition of Handwritten Digits · scikit-learn digits · 8 × 8 grayscale</footer></main>
 <script src="/static/app.js"></script></html>
