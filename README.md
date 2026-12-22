@@ -49,7 +49,7 @@ Each row uses 20 warm-up iterations and 200 measured forwards, with CUDA synchro
 
 ## Run the image lab
 
-Follow [the environment and training instructions](EXPERIMENTS.md). Datasets and checkpoints are excluded from Git. After training, start the server with the vision environment and open [Image classification](http://127.0.0.1:5050/images). Use a JPEG, PNG or WebP photograph below 6 MiB and up to 16 megapixels.
+Follow [the environment and training instructions](EXPERIMENTS.md). Datasets and checkpoints are excluded from Git. After training, start the server with the vision environment and open [Image classification](http://127.0.0.1:5050/images). For compact local deployment, [export the CPU graphs](EXPERIMENTS.md#compact-cpu-deployment) and run `.\serve-cpu.ps1` on port 5052. Use a JPEG, PNG or WebP photograph below 6 MiB and up to 16 megapixels.
 
 Supported classes are airplane, automobile, bird, cat, deer, dog, frog, horse, ship and truck. Scores are uncalibrated. The model must choose one of those classes even for a completely unfamiliar subject. Each map has its own scale, and warm regions show positive evidence for the predicted class.
 
@@ -60,7 +60,7 @@ Use Python 3.13 x64 and PowerShell from the repository root. Skip environment cr
 ```powershell
 python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
-& $py -m pip install -r requirements.txt
+& $py -m pip install --no-cache-dir --no-compile -r requirements.txt
 & $py train.py
 & $py -m unittest -v
 & $py benchmark.py

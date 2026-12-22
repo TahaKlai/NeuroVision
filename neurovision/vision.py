@@ -71,6 +71,8 @@ def transform(images: torch.Tensor, name: str, augment: bool = False) -> torch.T
 def activation(model: nn.Module, name: str) -> nn.Module:
     if name == "custom":
         return model[-4]
+    if isinstance(model, nn.Sequential):
+        return model[0]
     if name == "resnet18":
         return model.layer4
     return model.features[-1]

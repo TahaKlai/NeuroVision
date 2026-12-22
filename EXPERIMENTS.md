@@ -7,9 +7,12 @@ Use 64-bit Python 3.13. On the reference laptop the NVIDIA driver is 621.24 and 
 From a fresh clone on Windows, use PowerShell.
 
 ```powershell
+$free = (Get-PSDrive -Name (Get-Location).Drive.Name).Free
+"Free space in GB: $($free/1e9). Allow about 7 GB during setup and training."
+if ($free -lt 7000000000) { throw "Insufficient space for the temporary GPU install" }
 python -m venv .venv-gpu
 $py = ".\.venv-gpu\Scripts\python.exe"
-& $py -m pip install -r requirements-gpu.txt
+& $py -m pip install --no-cache-dir -r requirements-gpu.txt
 & $py -m pip check
 & $py train.py
 & $py gpu_check.py
@@ -21,7 +24,7 @@ If you already have a local digits.pt, skip train.py to preserve that checkpoint
 
 ## Data and protocol
 
-The [CIFAR-10 dataset](https://www.cs.toronto.edu/~kriz/cifar.html) by Alex Krizhevsky, Vinod Nair and Geoffrey Hinton contains 32 × 32 color images in ten classes. Torchvision verifies and extracts the official archive under data/. Initial model construction downloads the ImageNet weights to the PyTorch hub cache. Subsequent app launches load local state dictionaries.
+The [CIFAR-10 dataset](https://www.cs.toronto.edu/~kriz/cifar.html) by Alex Krizhevsky, Vinod Nair and Geoffrey Hinton contains 32 × 32 color images in ten classes. Torchvision verifies and extracts the official archive under runs/temp/data/, reusing data/ if the original archive or dataset is present. Initial model construction downloads the ImageNet weights to the PyTorch hub cache. Subsequent app launches load local state dictionaries.
 
 ```powershell
 & $py -m neurovision.experiment runs/pilot --pilot --epochs 2
@@ -46,6 +49,20 @@ The main experiment uses 45,000 training images and 5,000 validation images from
 All three receive the same augmentation policy during training. Reflect-pad four pixels, sample a 32 × 32 crop and flip horizontally with probability 0.5. Transfer models use bilinear upsampling. This retains the original information content and gives a 3 × 3 final feature map. The scratch model uses an 8 × 8 map before its last pooling layer.
 
 Use AdamW, weight decay 0.01, cosine decay and cross-entropy. Initial learning rates are 0.001 for the custom CNN and transfer heads, 0.0002 for unfrozen backbone layers. Frozen blocks stay in evaluation mode to preserve batch normalization statistics. CUDA training uses automatic mixed precision and gradient scaling. Validation and inference use float32. At three consecutive epochs without lower validation loss, stop and restore the best checkpoint. Default batch size is 128. On CUDA memory exhaustion restart the affected fit at a smaller batch size and ultimately on CPU. Use --cpu to force CPU training.
+
+## Compact CPU deployment
+
+While the training environment is still present, run the following from the repository root.
+
+```powershell
+& $py -B -m neurovision.portable
+.\.venv\Scripts\python.exe -B -m unittest -v
+.\serve-cpu.ps1
+```
+
+Use the original CPU .venv with requirements.txt. For a fresh environment use pip install --no-cache-dir --no-compile -r requirements.txt. The export creates separate evaluation graphs for the transfer models' feature and classifier layers. Parameter placeholders point back to the best checkpoints at load time. The graphs accept a single image, matching the upload endpoint. Re-export after changing the checkpoints. Keep the original weights and reports for training and benchmarking.
+
+Check both labs on port 5052 with a real image before removing any temporary environment, pilot checkpoints or dataset. Preserve runs/cifar/cpu and all final weights. A fresh GPU training setup temporarily needs about 7 GB including installation staging. The final CPU project uses about 0.87 GB with bytecode caching disabled. Leave shared caches and drivers alone.
 
 ## Outputs and interpretation
 

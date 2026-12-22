@@ -2,6 +2,7 @@
 import argparse
 import json
 import random
+import shutil
 from pathlib import Path
 from time import perf_counter
 
@@ -17,10 +18,30 @@ from .runtime import ROOT
 from .vision import NAMES, build, transform, tune
 
 
+def data_root() -> Path:
+    """Reuse an existing local archive or extracted dataset before downloading."""
+    legacy = ROOT / "data"
+    if any((legacy / name).exists() for name in ("cifar-10-batches-py", "cifar-10-python.tar.gz")):
+        return legacy
+    return ROOT / "runs" / "temp" / "data"
+
+
+def check_storage(directory: Path) -> None:
+    # Budget for archive, extraction, both pretrained files and checkpoints.
+    for target, budget in ((ROOT, 700_000_000), (directory, 100_000_000)):
+        parent = target.resolve()
+        while not parent.exists():
+            parent = parent.parent
+        free = shutil.disk_usage(parent).free
+        print(f"{target.name}: {free / 1e9:.2f} GB free, allow {budget / 1e6:.0f} MB")
+        if free < budget:
+            raise OSError("Insufficient free space for the training run")
+
+
 def dataset(pilot: bool) -> tuple:
     from torchvision.datasets import CIFAR10
 
-    data = CIFAR10(ROOT / "data", train=True, download=True)
+    data = CIFAR10(data_root(), train=True, download=True)
     assert tuple(data.classes) == CLASSES
     labels = np.asarray(data.targets)
     train, valid = partition(labels)
@@ -104,7 +125,7 @@ def fit(name: str, splits: tuple, directory: Path, device: str, batch: int,
         from torchvision.datasets import CIFAR10
 
         model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
-        test = CIFAR10(ROOT / "data", train=False)
+        test = CIFAR10(data_root(), train=False)
         pred = infer(model, name, torch.from_numpy(test.data).to(device), batch).argmax(1).cpu()
         report.update(test=len(test), matrix=confusion_matrix(test.targets, pred).tolist(),
                       scores=classification_report(test.targets, pred, target_names=CLASSES,
@@ -119,6 +140,7 @@ def fit(name: str, splits: tuple, directory: Path, device: str, batch: int,
 def run(directory: Path, epochs: int, pilot: bool, batch: int, cpu: bool) -> None:
     if epochs < 1 or batch < 2:
         raise ValueError("Positive epoch and batch size of at least two required")
+    check_storage(directory)
     torch.set_num_threads(2)
     directory.mkdir(parents=True, exist_ok=False)
     splits = dataset(pilot)

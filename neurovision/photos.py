@@ -10,6 +10,7 @@ from flask import Blueprint, current_app, request
 from PIL import Image, ImageOps
 
 from .rgb import CLASSES
+from .portable import digest, restore
 from .runtime import ROOT
 from .vision import NAMES, build, explain_image, transform
 
@@ -43,6 +44,10 @@ def catalog():
 
 @lru_cache(maxsize=6)
 def load(name: str, device: str, modified: int) -> torch.nn.Module:
+    folder = RUN / "cpu"
+    stamp = folder / f"{name}.sha256"
+    if device == "cpu" and stamp.is_file() and stamp.read_text() == digest(RUN / f"{name}.pt"):
+        return restore(folder, name)
     model = build(name)
     model.load_state_dict(torch.load(RUN / f"{name}.pt", map_location="cpu", weights_only=True))
     return model.eval().to(device)

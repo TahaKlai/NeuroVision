@@ -24,3 +24,4 @@ checkpoints/
 uploads/
 node_modules/
 .github/modernize/
+*.pt2

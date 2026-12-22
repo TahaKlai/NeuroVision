@@ -7,14 +7,14 @@ from torchvision.datasets import CIFAR10
 
 from benchmark import measure
 from neurovision.photos import RUN
-from neurovision.runtime import ROOT
+from neurovision.experiment import data_root
 from neurovision.vision import NAMES, build, transform
 
 
 def compare() -> dict:
     torch.set_num_threads(2)
     gpu = torch.cuda.is_available()
-    test = torch.from_numpy(CIFAR10(ROOT / "data", train=False).data[:32])
+    test = torch.from_numpy(CIFAR10(data_root(), train=False).data[:32])
     results = {}
     for name in NAMES:
         model = build(name).eval()

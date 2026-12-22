@@ -2,18 +2,23 @@
 
 ## Current release
 
-The digit laboratory and CIFAR-10 comparison are operational. The CPU environment remains at .venv with PyTorch 2.16.0+cpu. The separate .venv-gpu uses Python 3.13.7, PyTorch 2.14.1+cu132 and torchvision 0.29.1+cu132. The NVIDIA driver remains 621.24.
+The digit laboratory and CIFAR-10 comparison are operational. The CPU environment remains at .venv with PyTorch 2.16.0+cpu. Training used a temporary .venv-gpu with Python 3.13.7, PyTorch 2.14.1+cu132 and torchvision 0.29.1+cu132. After CPU verification the GPU environment, CIFAR-10 files and pilot weights were removed. The NVIDIA driver remains 621.24.
 
 To resume with existing local checkpoints, run the following in PowerShell from the project root. Use a free port if 5052 is already occupied.
 
 ```powershell
-$py = ".\.venv-gpu\Scripts\python.exe"
-& $py gpu_check.py
-& $py -m unittest -v
-& $py -m flask --app app run --port 5052
+$py = ".\.venv\Scripts\python.exe"
+& $py -B -m unittest -v
+.\serve-cpu.ps1
 ```
 
 Open [Images](http://127.0.0.1:5052/images) or [Digits](http://127.0.0.1:5052/). Select Compare all three, upload a photo and adjust the overlay. Review the loss curves and open the confusion matrices. For new machines see [EXPERIMENTS.md](EXPERIMENTS.md). Keep data/, runs/, digits.pt, .venv and .venv-gpu out of Git.
+
+## Storage and CPU serving
+
+Keep digits.pt, runs/cifar/*.pt, runs/cifar/cpu and all JSON reports together. The four .pt2 files are weightless inference graphs with an explicit boundary for Grad-CAM. Their combined size is about 2.58 MB. The loader checks the original checkpoint digest before using each graph. No torchvision or dataset is required by the exported CPU application. Launch with -B to avoid recreating bytecode caches.
+
+The CPU-only runtime reproduced the 353/360 digit result. All three RGB models matched the native reference on 64 CIFAR-10 images each, with maximum absolute logit error below 0.000023. Eight Grad-CAM maps per model matched within 0.000003. The original benchmark reports describe the training environment.
 
 ## Phase 1
 
