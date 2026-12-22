@@ -4,12 +4,20 @@ from flask import Flask, abort, request
 from neurovision.data import drawing
 from neurovision.evaluation import evaluate
 from neurovision.inference import explain
+from neurovision.photos import photos
 from neurovision.runtime import load_model, system_info
 
 app = Flask(__name__)
+app.register_blueprint(photos)
 app.config["MAX_CONTENT_LENGTH"] = 16384
 net = load_model()
 metrics, test, labels, predicted = evaluate(net)
+
+
+@app.before_request
+def upload_limit():
+    if request.endpoint == "photos.upload":
+        request.max_content_length = 6 * 1024 * 1024
 
 
 @app.get("/system")
