@@ -19,13 +19,16 @@ def measure(model: torch.nn.Module, x: torch.Tensor) -> dict:
 
     for _ in range(20):
         forward()
+    if x.is_cuda:
+        torch.cuda.reset_peak_memory_stats(x.device)
     times = []
     for _ in range(200):
         start = perf_counter_ns()
         forward()
         times.append((perf_counter_ns() - start) / 1e6)
     return dict(device=str(x.device), batch=len(x), median_ms=median(times),
-                images_per_second=len(times) * len(x) * 1000 / sum(times))
+                images_per_second=len(times) * len(x) * 1000 / sum(times),
+                peak_bytes=torch.cuda.max_memory_allocated(x.device) if x.is_cuda else None)
 
 
 if __name__ == "__main__":
