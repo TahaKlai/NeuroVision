@@ -1,12 +1,59 @@
 # NeuroVision
 
-**How much accuracy does a small convolutional network buy over a linear classifier, and what does inference cost on a laptop?**
+A local computer vision lab for comparing a custom CNN with two fine-tuned ImageNet models. Upload a photograph, inspect the five highest scores and compare Grad-CAM maps. The [digit lab](#digit-experiment) also supports freehand drawing and interactive error analysis.
 
-NeuroVision is a local computer vision lab built with PyTorch, scikit-learn and Flask. Draw a digit, inspect all ten class scores, and adjust a Grad-CAM overlay. Choose **Show a mistake** to compare a known label with the model's decision. The separate RGB experiment runs from the command line.
+![Local image comparison using a real photograph](classification.png)
 
-![Digit lab showing an actual held-out prediction and activation map](preview.png)
+The example uses a [public-domain U.S. Air Force photograph by Master Sgt. Andy Dunaway](https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg). The displayed scores come from the local checkpoints. One photograph cannot establish generalization.
 
-## Run on Windows
+## CIFAR-10 experiment
+
+**How much classification accuracy does transfer learning buy, and what does it cost in memory and latency on a 4 GiB laptop GPU?**
+
+We trained a three-layer CNN from scratch and fine-tuned ResNet18 and MobileNetV3 Small on [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) by Krizhevsky, Nair and Hinton. The models share a stratified 45,000 / 5,000 training and validation split, seed 42 and an eight-epoch budget. The best validation loss selects each checkpoint before evaluation on the official 10,000-image test set.
+
+| Model | Best epoch | Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---:|---:|---:|---:|---:|
+| Custom CNN | 8 | 73.78% | 73.70% | 73.78% | 73.59% |
+| ResNet18 | 7 | 92.33% | 92.35% | 92.33% | 92.33% |
+| MobileNetV3 Small | 8 | 87.67% | 87.74% | 87.67% | 87.68% |
+
+| Model | Parameters | Trainable | Checkpoint MiB | Training s | Peak allocated MiB |
+|---|---:|---:|---:|---:|---:|
+| Custom CNN | 113,738 | 113,738 | 0.44 | 17.2 | 214.1 |
+| ResNet18 | 11,181,642 | 8,398,858 | 42.73 | 80.3 | 476.9 |
+| MobileNetV3 Small | 1,528,106 | 1,245,738 | 5.96 | 69.9 | 259.1 |
+
+Training used mixed precision on a GeForce RTX 3050 Ti Laptop GPU, batches of 128, random crops and flips, AdamW, cosine decay and early stopping with patience three. The transfer models use upsampled 96 × 96 inputs and frozen early layers. The custom model sees 32 × 32 inputs. Pretraining, resolution and trainable capacity all differ, so this comparison cannot isolate the effect of architecture alone. A single seed gives no estimate of between-run variance.
+
+![Training and validation losses for the three models](learning.png)
+
+### Inference measurements
+
+Windows 11, Ryzen 5 5600H, two CPU threads, RTX 3050 Ti Laptop, driver 621.24, Python 3.13.7, PyTorch 2.14.1+cu132 and torchvision 0.29.1+cu132. Timings are median milliseconds per batch in FP32. Throughput is total images divided by total measured time. Peak GPU memory is PyTorch allocation during inference, including the loaded model and resident inputs.
+
+| Model | Batch | CPU ms | CUDA ms | CPU images/s | CUDA images/s | CUDA MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Digit CNN | 1 | 0.155 | 0.462 | 5,346 | 2,068 | 8.4 |
+| Digit CNN | 32 | 0.978 | 0.467 | 31,106 | 66,374 | 8.8 |
+| Custom CNN | 1 | 0.681 | 0.533 | 1,446 | 1,806 | 9.3 |
+| Custom CNN | 32 | 10.965 | 0.594 | 2,778 | 51,739 | 16.9 |
+| ResNet18 | 1 | 11.984 | 3.520 | 79 | 277 | 64.1 |
+| ResNet18 | 32 | 183.991 | 6.902 | 172 | 4,624 | 90.8 |
+| MobileNetV3 Small | 1 | 4.810 | 7.024 | 199 | 141 | 17.8 |
+| MobileNetV3 Small | 32 | 21.492 | 7.333 | 1,454 | 4,207 | 28.7 |
+
+ResNet18 had the highest accuracy. MobileNetV3 Small needed only 5.96 MiB of checkpoint storage and had lower single-image latency on the CPU than on CUDA. At batch 32, CUDA delivered greater throughput for every model.
+
+Each row uses 20 warm-up iterations and 200 measured forwards, with CUDA synchronization. Transfers, preprocessing, Flask and Grad-CAM are excluded. Interactive timings vary with system load. See the [raw aggregate reports](reports/) and [reproduction protocol](EXPERIMENTS.md).
+
+## Run the image lab
+
+Follow [the environment and training instructions](EXPERIMENTS.md). Datasets and checkpoints are excluded from Git. After training, start the server with the vision environment and open [Image classification](http://127.0.0.1:5050/images). Use a JPEG, PNG or WebP photograph below 6 MiB and up to 16 megapixels.
+
+Supported classes are airplane, automobile, bird, cat, deer, dog, frog, horse, ship and truck. Scores are uncalibrated. The model must choose one of those classes even for a completely unfamiliar subject. Each map has its own scale, and warm regions show positive evidence for the predicted class.
+
+## Run the digit lab on Windows
 
 Use Python 3.13 x64 and PowerShell from the repository root. Skip environment creation if the project environment already exists. The CPU dependency installation includes PyTorch.
 
@@ -44,16 +91,8 @@ The CNN got nine more images right overall. Of seven CNN mistakes, three were ei
 
 </details>
 
-### Inference measurements
 
-One run on Windows 11, Ryzen 5 5600H, two PyTorch threads, Python 3.13.7 and PyTorch 2.16.0+cpu, FP32. For each batch size, `benchmark.py` repeats the first test batch with 20 warm-ups and 200 timed forwards. Median latency covers a whole batch. Throughput divides total images by summed elapsed time. Inputs are already on device. Timings exclude transfers, Flask, preprocessing and Grad-CAM.
-
-| CPU batch | Median latency | Images/s |
-|---:|---:|---:|
-| 1 | 0.135 ms | 6,652 |
-| 32 | 0.892 ms | 34,949 |
-
-Timing varies with load and power settings. GPU performance and baseline latency remain unmeasured.
+![Handwritten digit classification](preview.png)
 
 ## Architecture
 
@@ -76,16 +115,7 @@ flowchart LR
 
 See [architecture and contracts](ARCHITECTURE.md), [development status](PROJECT_STATUS.md) and [roadmap](ROADMAP.md).
 
-## RGB classification foundation
-
-The offline runner accepts separate training and test NPZ files following the [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) class order defined in `neurovision/rgb.py`. Supply trusted, disjoint official splits with `images` as uint8 (N,32,32,3) and `labels` as integers (N,) from 0 to 9. Preserve the official test boundary. The runner rejects identical paths but cannot establish provenance or detect all duplicate images.
-
-```powershell
-& $py -m neurovision.rgb data/train.npz data/test.npz runs/rgb01 --epochs 20
-```
-
-Use a fresh output directory. The CPU runner trains a new CNN from scratch with random horizontal flips on training images, selects a checkpoint by validation loss and writes loss history and test metrics. The pipeline has only been exercised with small random test fixtures. No CIFAR-10 result or pretrained model is claimed.
 
 ## One-minute demo
 
-Start with a held-out sample. Draw the same digit and compare scores. Show a mistake, lower the overlay opacity, then locate the error in the matrix. Finish by showing the active device and explaining why a batch timing differs from interactive latency.
+Drop a photograph into the image lab and compare the three rankings. Reduce heatmap opacity to inspect the original subject. Open the learning curves and confusion matrices, then explain the trade-off between latency and accuracy. Switch to digits and inspect a misclassified sample.

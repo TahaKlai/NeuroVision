@@ -1,0 +1,42 @@
+{
+  "runtime": {
+    "torch": "2.14.1+cu132",
+    "cuda_build": "13.2",
+    "device": "cuda:0",
+    "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "vram_bytes": 4294508544
+  },
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "os": "Windows-11-10.0.26300-SP0",
+  "threads": 2,
+  "results": [
+    {
+      "device": "cpu",
+      "batch": 1,
+      "median_ms": 0.15455,
+      "images_per_second": 5345.735439553097,
+      "peak_bytes": null
+    },
+    {
+      "device": "cpu",
+      "batch": 32,
+      "median_ms": 0.9781,
+      "images_per_second": 31106.209722926298,
+      "peak_bytes": null
+    },
+    {
+      "device": "cuda:0",
+      "batch": 1,
+      "median_ms": 0.46245,
+      "images_per_second": 2067.6066006273118,
+      "peak_bytes": 8828928
+    },
+    {
+      "device": "cuda:0",
+      "batch": 32,
+      "median_ms": 0.46685,
+      "images_per_second": 66374.41183455763,
+      "peak_bytes": 9180672
+    }
+  ]
+}

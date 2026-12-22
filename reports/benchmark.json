@@ -1,0 +1,101 @@
+{
+  "torch": "2.14.1+cu132",
+  "threads": 2,
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "os": "Windows-11-10.0.26300-SP0",
+  "warmup": 20,
+  "forwards": 200,
+  "results": {
+    "custom": [
+      {
+        "device": "cpu",
+        "batch": 1,
+        "median_ms": 0.6810499999999999,
+        "images_per_second": 1446.3773670869598,
+        "peak_bytes": null
+      },
+      {
+        "device": "cpu",
+        "batch": 32,
+        "median_ms": 10.96455,
+        "images_per_second": 2778.2074111547718,
+        "peak_bytes": null
+      },
+      {
+        "device": "cuda:0",
+        "batch": 1,
+        "median_ms": 0.53265,
+        "images_per_second": 1806.0191004580065,
+        "peak_bytes": 9730048
+      },
+      {
+        "device": "cuda:0",
+        "batch": 32,
+        "median_ms": 0.5939,
+        "images_per_second": 51738.95433956437,
+        "peak_bytes": 17757696
+      }
+    ],
+    "resnet18": [
+      {
+        "device": "cpu",
+        "batch": 1,
+        "median_ms": 11.98375,
+        "images_per_second": 78.82862865027296,
+        "peak_bytes": null
+      },
+      {
+        "device": "cpu",
+        "batch": 32,
+        "median_ms": 183.99135,
+        "images_per_second": 171.56647012351405,
+        "peak_bytes": null
+      },
+      {
+        "device": "cuda:0",
+        "batch": 1,
+        "median_ms": 3.5199,
+        "images_per_second": 276.6026391487609,
+        "peak_bytes": 67175424
+      },
+      {
+        "device": "cuda:0",
+        "batch": 32,
+        "median_ms": 6.9018999999999995,
+        "images_per_second": 4624.436171039107,
+        "peak_bytes": 95244800
+      }
+    ],
+    "mobilenet_v3_small": [
+      {
+        "device": "cpu",
+        "batch": 1,
+        "median_ms": 4.8100000000000005,
+        "images_per_second": 199.42988977410278,
+        "peak_bytes": null
+      },
+      {
+        "device": "cpu",
+        "batch": 32,
+        "median_ms": 21.4924,
+        "images_per_second": 1453.5195010194736,
+        "peak_bytes": null
+      },
+      {
+        "device": "cuda:0",
+        "batch": 1,
+        "median_ms": 7.0237,
+        "images_per_second": 140.89374822033585,
+        "peak_bytes": 18651648
+      },
+      {
+        "device": "cuda:0",
+        "batch": 32,
+        "median_ms": 7.3331,
+        "images_per_second": 4207.433022103815,
+        "peak_bytes": 30078976
+      }
+    ]
+  }
+}

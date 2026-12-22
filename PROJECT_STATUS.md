@@ -1,25 +1,46 @@
-# Handoff
+# NeuroVision handoff
 
-## Phase 1 complete
+## Current release
 
-The original three tests passed before changes. The modular digit lab keeps its original URLs, entry points and checkpoint keys. Fresh CPU training matched every saved parameter. CNN 353/360, logistic regression 344/360. Nine Python tests and Chrome checks passed locally. See [README](README.md) for the commands, benchmark protocol and one-minute demo.
+The digit laboratory and CIFAR-10 comparison are operational. The CPU environment remains at .venv with PyTorch 2.16.0+cpu. The separate .venv-gpu uses Python 3.13.7, PyTorch 2.14.1+cu132 and torchvision 0.29.1+cu132. The NVIDIA driver remains 621.24.
 
-## Phase 2 preflight
+To resume with existing local checkpoints, run the following in PowerShell from the project root. Use a free port if 5052 is already occupied.
 
-Windows 11, Ryzen 5 5600H, RTX 3050 Ti Laptop GPU, 4096 MiB, compute capability 8.6. NVIDIA driver 621.24 reports CUDA UMD 13.5. This is driver capability, not evidence of a locally installed toolkit. Python 3.13.7 in .venv uses torch 2.16.0+cpu. CUDA availability is false.
+```powershell
+$py = ".\.venv-gpu\Scripts\python.exe"
+& $py gpu_check.py
+& $py -m unittest -v
+& $py -m flask --app app run --port 5052
+```
 
-The [PyTorch CUDA 13.2 index](https://download.pytorch.org/whl/cu132/torch/) lists a Windows x64 CPython 3.13 wheel for 2.16.0+cu132. The driver meets the [NVIDIA compatibility requirements](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html). Kernel execution remains unverified. No system or environment changes were made.
+Open [Images](http://127.0.0.1:5052/images) or [Digits](http://127.0.0.1:5052/). Select Compare all three, upload a photo and adjust the overlay. Review the loss curves and open the confusion matrices. For new machines see [EXPERIMENTS.md](EXPERIMENTS.md). Keep data/, runs/, digits.pt, .venv and .venv-gpu out of Git.
 
-Next, discuss the large download before creating .venv-gpu. Use the same non-torch pins and the CUDA wheel instead of the CPU pin. Check torch.cuda.is_available(), run a synchronized forward and gradient calculation, run the suite and benchmark.py. Check memory before increasing batch sizes. Digit and RGB training currently use CPU.
+## Phase 1
 
-## Phase 3 foundation
+Original tests passed. Fresh CPU training reproduced every digit parameter and the confusion matrix. CNN 353/360 and logistic regression 344/360. Training, evaluation, inference and runtime responsibilities are separated.
 
-The RGB module and tests are offline. No dataset, pretrained weights or real RGB training run yet. Agree on download size and training budget before proceeding. Avoid tuning against test results.
+## Phase 2
 
-## Interview practice
+RTX 3050 Ti Laptop, 4 GiB, compute capability 8.6. CUDA forward and backward passed against CPU reference values. Synchronized benchmarks cover single images and batches of 32. CUDA gave higher batch throughput across all four networks. CPU gave lower single-image latency on digits and MobileNetV3 Small. The training runner halves the batch on CUDA memory exhaustion and eventually retries on CPU. GPU fallback was tested by simulation. The real runs fit in memory at batch 128.
 
-**Why stratify?** It keeps digit frequencies similar across splits. It cannot guarantee that writers are independent.
+**Interview practice**
 
-**Why differentiate logits for Grad-CAM?** A class logit measures evidence before softmax saturation. Spatially averaged gradients weight feature maps, and ReLU keeps positive contributions. The result is coarse and cannot establish causality.
+1. **Why synchronize?** GPU kernels run asynchronously. Waiting for completion includes device work in wall time.
+2. **Why scale gradients?** Small FP16 gradients can underflow. Scaling the loss before backpropagation and unscaling before the optimizer step preserves more of that signal.
+3. **Why can CPU inference win?** Kernel dispatch and synchronization can dominate small workloads. Batching amortizes that overhead across images.
 
-**Why synchronize CUDA?** GPU work is queued asynchronously. Waiting for completion prevents measuring just the time to queue kernels. Batch throughput and single-request latency answer different questions.
+## Phase 3
+
+Pilot runs used 2,048 training and 512 validation images for two epochs. Estimated combined training time was 173 seconds. Full fits took 167.4 seconds combined, excluding setup and final test evaluation. Training used 45,000 examples, validation used 5,000 and testing used 10,000. Best epochs were 8, 7 and 8 for custom CNN, ResNet18 and MobileNetV3 Small. Test accuracy was 73.78%, 92.33% and 87.67% respectively. See [aggregate reports](reports/) for loss histories, confusion matrices, memory, timings and per-class metrics.
+
+All 16 tests passed with the vision environment. The original CPU environment skips one torchvision-specific test. Chrome checks covered digits, a real upload, comparison, single-model selection, invalid files, curves, matrices and narrow layouts. To repeat interactive checks, install playwright-core as described in README and run node photo-smoke.cjs with a local photo path and LAB_URL pointing at the running server.
+
+**Interview practice**
+
+1. **Why freeze layers?** Early pretrained filters can transfer to new images. Freezing reduces gradient storage, and evaluation mode protects the frozen batch normalization statistics.
+2. **Why restore ResNet18 epoch 7?** Validation loss was lower than epoch 8 even though training loss continued falling. The test set had no role in that decision.
+3. **Why does macro recall equal accuracy here?** Each test class has exactly 1,000 images, so equal class weighting and example weighting give the same result.
+
+## Next milestone
+
+Review licensing, privacy and 4 GiB memory requirements for a lightweight local object detector. For further research repeat the classification study across seeds and measure calibration before making broader claims.
