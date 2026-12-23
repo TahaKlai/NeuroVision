@@ -1,6 +1,40 @@
 # NeuroVision
 
-A local computer vision lab for comparing a custom CNN with two fine-tuned ImageNet models. Upload a photograph, inspect the five highest scores and compare Grad-CAM maps. The [digit lab](#digit-experiment) also supports freehand drawing and interactive error analysis.
+NeuroVision runs three local experiments. Detect and track objects in live video, compare three CIFAR-10 classifiers with Grad-CAM, or draw a digit and inspect a misclassification.
+
+## Run object detection from a fresh clone
+
+Use 64-bit Python 3.13 on Windows. From the repository root, skip environment creation if the original CPU environment already exists. Check free space first. Allow approximately 1.5 GB for fresh installation staging or 100 MB when adding detection to the existing CPU setup.
+
+```powershell
+Get-PSDrive C
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -B -m pip install --no-cache-dir --no-compile -r requirements.txt -r requirements-detection.txt
+if (!(Test-Path digits.pt)) { & $py -B train.py }
+& $py -B -m neurovision.detection
+& $py -B -m unittest -v
+& $py -B -m flask --app app run --host 127.0.0.1 --port 5052
+```
+
+Open [Object detection](http://127.0.0.1:5052/detect). Choose **Open file** for a photo or a browser-supported video. For live input choose **Webcam** and then **Start**. Pause suspends analysis. Stop releases the camera. Frames go only to the local server, and the application saves no recordings. CSV and JSON export session statistics without media or filenames.
+
+The setup command retrieves the [YOLOX-Nano ONNX release](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0), verifies its SHA-256 digest and reuses the local copy. We use this pretrained COCO model directly. The server also loads the digit CNN at startup, which is why the initial setup trains it. For CIFAR-10 weights follow [the separate training and CPU export instructions](EXPERIMENTS.md). No dataset or model weights are stored in Git.
+
+![YOLOX-Nano detecting an aircraft in the local browser](detection.png)
+
+A [repeatable CPU benchmark](reports/detection.json) on the Ryzen 5 5600H measured 11.65 ms median ONNX inference and 27.7 sequential localhost requests per second. The test used one 1120 × 774 JPEG, ten warm-ups and 100 measured requests. These figures describe one run with no camera or rendering. [Detection protocol and limitations](DETECTION.md) cover tracking, thresholds, hardware, test inputs and exports.
+
+<details>
+<summary>Video playback and tracking dashboard</summary>
+
+![Video controls and track ID on a test clip](detection-video.png)
+
+The playback test encoded a still aircraft photograph into a short WebM clip. Both detection screenshots use the [public-domain USAF photograph by Master Sgt. Andy Dunaway](https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg). Live dashboard readings are individual samples.
+
+</details>
+
+## Image classification
 
 ![Local image comparison using a real photograph](classification.png)
 

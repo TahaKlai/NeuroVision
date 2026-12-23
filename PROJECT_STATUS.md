@@ -46,6 +46,18 @@ All 16 tests passed with the vision environment. The original CPU environment sk
 2. **Why restore ResNet18 epoch 7?** Validation loss was lower than epoch 8 even though training loss continued falling. The test set had no role in that decision.
 3. **Why does macro recall equal accuracy here?** Each test class has exactly 1,000 images, so equal class weighting and example weighting give the same result.
 
+## Phase 4
+
+YOLOX-Nano runs in the original CPU environment with ONNX Runtime 1.32.0. Use /detect on port 5052. Recover the optional detector with python -B -m neurovision.detection after installing requirements-detection.txt. See [the protocol](DETECTION.md) for browser tests, performance and limitations. The CUDA environment remains removed.
+
+Chrome checks used a simulated webcam, an aircraft photo and a WebM clip made from that photo. The clip kept one ID for 36 analyzed frames. The laptop camera was never opened. Hardware camera performance and tracking in crowded scenes remain unverified.
+
+**Interview practice**
+
+1. **Why suppress overlapping boxes?** Nearby grid cells can predict the same object. Class-wise non-maximum suppression keeps the stronger prediction while allowing overlapping objects of different categories.
+2. **Why can track counts exceed object counts?** Occlusions or abrupt motion can break overlap matching. An object can acquire a new ID when it returns.
+3. **Why is processed FPS lower than inverse model latency?** Capture, encoding, transfer, resizing, postprocessing and drawing take additional time.
+
 ## Next milestone
 
-Review licensing, privacy and 4 GiB memory requirements for a lightweight local object detector. For further research repeat the classification study across seeds and measure calibration before making broader claims.
+Phase 5 will examine calibration, confidence distributions and explanation sensitivity across the classification models.
