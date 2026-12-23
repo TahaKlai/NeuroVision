@@ -1,4 +1,4 @@
-name: Digit and RGB tests
+name: NeuroVision tests
 on: [push, pull_request]
 permissions:
   contents: read
@@ -15,7 +15,8 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-      - run: python -m pip install -r ${{ matrix.requirements }}
+      - run: python -m pip install --no-cache-dir -r ${{ matrix.requirements }} -r requirements-detection.txt
+      - run: python -m neurovision.detection
       - run: python train.py
       - run: python -m unittest -v
       - run: npm install --no-save --ignore-scripts playwright-core@1.66.1
@@ -32,4 +33,6 @@ jobs:
             node smoke.cjs
             if ($LASTEXITCODE) { throw 'Digit smoke failed' }
             node photo-smoke.cjs
+            if ($LASTEXITCODE) { throw 'Photo smoke failed' }
+            node detect-smoke.cjs
           } finally { if (!$server.HasExited) { Stop-Process -Id $server.Id } }

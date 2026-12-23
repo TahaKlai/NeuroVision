@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroVision · Object detection</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/detect.css">
+<script defer src="/static/tracker.js"></script>
+<script defer src="/static/detect.js"></script>
+</head>
+<body>
+<header><b><i>◈</i> NeuroVision</b><span>LOCAL INFERENCE</span></header>
+<main>
+<nav><a href="/">Digit recognition</a><a href="/images">Image classification</a><a href="/detect" aria-current="page">Object detection</a></nav>
+<small>EXPERIMENT 03 &nbsp; / &nbsp; COCO · 80 CLASSES</small>
+<h1>Object detection</h1>
+<p>Find objects in a photograph or follow them across video frames.</p>
+<div class="workspace">
+<section class="monitor">
+  <div class="line"><h2>Detection feed</h2><span id="state">Idle</span></div>
+  <div id="stage">
+    <div id="empty">
+      <svg aria-hidden="true" width="50" height="50" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17V6h12m14 0h12v11m0 14v11H31M17 42H5V31M1 24h46"/><rect x="14" y="14" width="20" height="20" rx="4"/></svg>
+      <b>Choose an image, video or webcam</b>
+      <p>Press Start when you’re ready.</p>
+    </div>
+    <canvas id="screen" hidden aria-label="Analyzed frame with bounding boxes"></canvas>
+  </div>
+  <div class="metrics">
+    <div>Visible objects<strong id="count">—</strong></div>
+    <div>Processed FPS<strong id="fps">—</strong></div>
+    <div>Inference<strong id="latency">—</strong></div>
+    <div>Frames<strong id="frames">0</strong></div>
+  </div>
+</section>
+<div class="rail">
+<section>
+  <h2>Source &amp; controls</h2>
+  <div class="sources">
+    <label class="file"><input type="file" id="file" accept="image/jpeg,image/png,image/webp,video/*">Open file</label>
+    <button id="camera" aria-pressed="false">Webcam</button>
+  </div>
+  <p id="source">No source selected</p>
+  <label for="threshold">Confidence threshold <output id="value">35%</output></label>
+  <input type="range" min="10" max="95" step="1" value="35" id="threshold">
+  <div class="actions"><button id="start" disabled>Start</button><button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button></div>
+  <p id="message" role="status">Camera access requires Webcam and Start.</p>
+</section>
+<section>
+  <div class="line"><h2>In view</h2><small id="classes">0 classes</small></div>
+  <div id="objects" aria-label="Current objects by category">No analyzed frame yet.</div>
+</section>
+</div>
+</div>
+<section class="stats">
+  <div class="line"><h2>Session statistics</h2><div class="exports"><button id="csv" disabled>Export CSV</button><button id="json" disabled>Export JSON</button></div></div>
+  <div class="scroll"><table><thead><tr><th>Category</th><th>Last frame</th><th>Peak in view</th><th>Track IDs</th><th>Observations</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p>Each sighting counts once per analyzed frame. IDs may change after occlusion or fast movement. Track counts can overestimate distinct objects.</p>
+</section>
+<footer>YOLOX-Nano · ONNX Runtime CPU · 416 × 416 · Local processing only</footer>
+<p class="privacy">No recordings are saved. Pause suspends analysis. Stop releases the camera and clears the frame. Exports contain statistics only.</p>
+<video id="video" playsinline muted hidden></video>
+</main></body></html>
